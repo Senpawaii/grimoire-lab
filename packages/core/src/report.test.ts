@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { formatReport, formatTrialLine, summarize } from "./report.js";
-import { type BenchResult, buildBenchResult, toTrialResult } from "./result.js";
+import { type BenchResult, buildBenchResult, parseBenchResult, toTrialResult } from "./result.js";
 import type { RunRecord, TrialRecord } from "./store.js";
 
 const t = (over: Partial<TrialRecord>): TrialRecord => ({
@@ -99,6 +99,50 @@ describe("formatReport", () => {
     expect(out).toContain("[with-skill]  t1  ✓ ✓");
     expect(out).toMatch(/baseline\s+1\/2\s+31\.2k\s+74s/);
     expect(out).toMatch(/with-skill\s+2\/2\s+18\.9k\s+41s/);
+  });
+
+  it("shows the stored confidence interval alongside its gate delta", () => {
+    const result = resultOf(run, [
+      t({ passed: false, status: "error", infraError: true }),
+      t({ repeatIdx: 2, passed: false }),
+      t({ repeatIdx: 3, passed: true }),
+      t({ variant: "with-skill" }),
+      t({ variant: "with-skill", repeatIdx: 2 }),
+    ]);
+    const [comparison] = result.comparisons;
+    if (!comparison) throw new Error("expected a skill-vs-baseline comparison");
+    expect(comparison.gate.delta).toBe(0.5);
+    expect(comparison.deltas.passRate).toBeCloseTo(2 / 3);
+    expect(comparison.ci).toBeDefined();
+
+    const out = formatReport({
+      ...result,
+      comparisons: [
+        {
+          ...comparison,
+          ci: { level: 0.95, method: "newcombe-wilson", lower: -0.05, upper: 0.91 },
+        },
+      ],
+    });
+    expect(out).toContain("with-skill vs baseline: same · delta +0.50 (95% CI -0.05 to +0.91)");
+  });
+
+  it("prints a legacy comparison without inventing an interval", () => {
+    const result = resultOf(run, [
+      t({ passed: true }),
+      t({ variant: "with-skill", passed: false }),
+    ]);
+    const [comparison] = result.comparisons;
+    if (!comparison) throw new Error("expected a skill-vs-baseline comparison");
+    const legacy = {
+      ...result,
+      comparisons: [
+        { ...comparison, ci: undefined, gate: { ...comparison.gate, delta: undefined } },
+      ],
+    };
+    const out = formatReport(parseBenchResult(JSON.parse(JSON.stringify(legacy))));
+    expect(out).toContain("with-skill vs baseline: same · delta -1.00");
+    expect(out).not.toContain("% CI");
   });
 
   it("handles a skill variant without a version and agent/model details", () => {

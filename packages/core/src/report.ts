@@ -1,4 +1,4 @@
-import type { ArmResult, BenchResult, TrialResult } from "./result.js";
+import type { ArmResult, BenchResult, Comparison, TrialResult } from "./result.js";
 
 export interface VariantSummary {
   variant: string;
@@ -66,6 +66,18 @@ function describeArm(arm: ArmResult): string {
   return `  ${arm.label}: ${ref === arm.label ? short : `${ref} (${short})`}`;
 }
 
+const fmtDelta = (value: number) => `${value >= 0 ? "+" : ""}${value.toFixed(2)}`;
+
+function formatComparison(comparison: Comparison): string {
+  const { ci, deltas, gate, reference, subject, verdict } = comparison;
+  // The interval and verdict use the same countable trials, which may exclude infra errors.
+  const delta = fmtDelta(gate.delta ?? deltas.passRate);
+  const interval = ci
+    ? ` (${Number((ci.level * 100).toFixed(2))}% CI ${fmtDelta(ci.lower)} to ${fmtDelta(ci.upper)})`
+    : "";
+  return `  ${subject} vs ${reference}: ${verdict} · delta ${delta}${interval}`;
+}
+
 export function formatReport(result: BenchResult): string {
   const agent = result.arms[0]?.agent;
   const lines = [
@@ -106,5 +118,8 @@ export function formatReport(result: BenchResult): string {
     ]),
   ];
   lines.push(...pad(table));
+  if (result.comparisons.length > 0) {
+    lines.push("", "Comparisons", ...result.comparisons.map(formatComparison));
+  }
   return lines.join("\n");
 }
