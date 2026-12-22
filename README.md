@@ -464,7 +464,8 @@ and n/n. Trials are treated as independent draws pooled over tasks, which is an 
 when a side has no countable trials, and by itself changes nothing: `significant` keeps its definition.
 Pass `requireCiExcludesZero: true` to additionally require `ci.lower > 0` or `ci.upper < 0` (recorded in
 `comparison.gate`; default false). Results written before `ci` existed still parse, without it. The
-human-readable report and CLI output do not show the interval.
+human-readable report shows the interval next to the gate delta when it is available; older results
+show the delta without an interval.
 
 **Which delta is the lift?** `comparison.gate.delta` is the pass-rate delta the verdict was judged on: it
 follows `excludeInfraErrors`, so with the default it leaves infrastructure errors out. Use it as the lift
