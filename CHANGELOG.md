@@ -13,6 +13,24 @@ release-please from Conventional Commit titles; do not edit them by hand.
   semver applies normally.
 - Only the package root export (`@grimoire/core`) is public API.
 
+## [0.4.0](https://github.com/Senpawaii/grimoire-lab/compare/v0.3.4...v0.4.0) (2026-12-22)
+
+
+### Added
+
+* show the confidence interval in the comparison report ([#57](https://github.com/Senpawaii/grimoire-lab/issues/57)) ([b7738ab](https://github.com/Senpawaii/grimoire-lab/commit/b7738ab9eedae8c96a66db2e10a063c6e6e2c6a4))
+
+
+### Fixed
+
+* explain keychain logins in the missing-credentials error ([#60](https://github.com/Senpawaii/grimoire-lab/issues/60)) ([25870ad](https://github.com/Senpawaii/grimoire-lab/commit/25870ade469663893c5b62bfe4b86de4c87e2977)), refs [#56](https://github.com/Senpawaii/grimoire-lab/issues/56)
+
+
+### Docs
+
+* describe how the release PR gets CI and what enforces PR titles ([#42](https://github.com/Senpawaii/grimoire-lab/issues/42)) ([a513126](https://github.com/Senpawaii/grimoire-lab/commit/a51312615cab03fc8fbfad5f776badf2caafad21))
+* remove the implemented LLM judge from the planned list ([#58](https://github.com/Senpawaii/grimoire-lab/issues/58)) ([d74bb68](https://github.com/Senpawaii/grimoire-lab/commit/d74bb68460c264c929b64294f5432127ae09e7d6)), refs [#54](https://github.com/Senpawaii/grimoire-lab/issues/54)
+
 ## [0.3.4](https://github.com/Senpawaii/grimoire-lab/compare/v0.3.3...v0.3.4) (2026-10-18)
 
 
