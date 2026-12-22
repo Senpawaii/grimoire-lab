@@ -69,7 +69,12 @@ function describeArm(arm: ArmResult): string {
 const fmtDelta = (value: number) => `${value >= 0 ? "+" : ""}${value.toFixed(2)}`;
 
 function formatComparison(comparison: Comparison): string {
-  const { ci, deltas, gate, reference, subject, verdict } = comparison;
+  const { ci, deltas, gate, n, reference, subject, verdict } = comparison;
+  const subjectTrials = n.subject - (gate.excludeInfraErrors ? n.subjectErrors : 0);
+  const referenceTrials = n.reference - (gate.excludeInfraErrors ? n.referenceErrors : 0);
+  if (subjectTrials <= 0 || referenceTrials <= 0) {
+    return `  ${subject} vs ${reference}: no countable trials`;
+  }
   // The interval and verdict use the same countable trials, which may exclude infra errors.
   const delta = fmtDelta(gate.delta ?? deltas.passRate);
   const interval = ci

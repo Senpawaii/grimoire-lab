@@ -127,6 +127,53 @@ describe("formatReport", () => {
     expect(out).toContain("with-skill vs baseline: same · delta +0.50 (95% CI -0.05 to +0.91)");
   });
 
+  it("does not report a delta when either arm has no countable trials", () => {
+    for (const excluded of ["baseline", "with-skill"]) {
+      const result = resultOf(run, [
+        ...[1, 2, 3].map((repeatIdx) =>
+          t({
+            repeatIdx,
+            ...(excluded === "baseline"
+              ? { passed: false, status: "error" as const, infraError: true }
+              : {}),
+          }),
+        ),
+        ...[1, 2, 3].map((repeatIdx) =>
+          t({
+            variant: "with-skill",
+            repeatIdx,
+            ...(excluded === "with-skill"
+              ? { passed: false, status: "error" as const, infraError: true }
+              : {}),
+          }),
+        ),
+      ]);
+      const [comparison] = result.comparisons;
+      if (!comparison) throw new Error("expected a skill-vs-baseline comparison");
+      expect(comparison.gate.delta).toBeUndefined();
+      expect(comparison.deltas.passRate).toBe(excluded === "with-skill" ? -1 : 1);
+      const out = formatReport(result);
+      expect(out).toContain("with-skill vs baseline: no countable trials");
+      expect(out).not.toContain("delta ");
+      expect(out).not.toContain("% CI");
+    }
+  });
+
+  it("still reports a delta when infrastructure errors are counted", () => {
+    const result = buildBenchResult(
+      run,
+      [t({}), t({ variant: "with-skill", passed: false, status: "error", infraError: true })],
+      {
+        suite: { digest: "sha256:suite", taskIds: ["t1"] },
+        gate: { excludeInfraErrors: false },
+      },
+    );
+    expect(result.comparisons[0]?.gate.delta).toBe(-1);
+    const out = formatReport(result);
+    expect(out).toContain("delta -1.00");
+    expect(out).not.toContain("no countable trials");
+  });
+
   it("prints a legacy comparison without inventing an interval", () => {
     const result = resultOf(run, [
       t({ passed: true }),
