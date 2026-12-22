@@ -1,4 +1,4 @@
-import type { ArmResult, BenchResult, TrialResult } from "./result.js";
+import type { ArmResult, BenchResult, Comparison, TrialResult } from "./result.js";
 
 export interface VariantSummary {
   variant: string;
@@ -66,6 +66,16 @@ function describeArm(arm: ArmResult): string {
   return `  ${arm.label}: ${ref === arm.label ? short : `${ref} (${short})`}`;
 }
 
+const fmtDelta = (n: number) => `${n >= 0 ? "+" : ""}${n.toFixed(2)}`;
+
+/** Shows the gate's delta, the one `ci` is computed for; see `compare` in compare.ts. */
+function describeComparison({ subject, reference, gate, deltas, ci }: Comparison): string {
+  const interval = ci
+    ? ` (${Math.round(ci.level * 100)}% CI ${fmtDelta(ci.lower)} to ${fmtDelta(ci.upper)})`
+    : "";
+  return `${subject} vs ${reference}: delta ${fmtDelta(gate.delta ?? deltas.passRate)}${interval}`;
+}
+
 export function formatReport(result: BenchResult): string {
   const agent = result.arms[0]?.agent;
   const lines = [
@@ -106,5 +116,8 @@ export function formatReport(result: BenchResult): string {
     ]),
   ];
   lines.push(...pad(table));
+
+  const comparisons = result.comparisons.filter((c) => c.n.subject > 0 && c.n.reference > 0);
+  if (comparisons.length > 0) lines.push("", ...comparisons.map(describeComparison));
   return lines.join("\n");
 }

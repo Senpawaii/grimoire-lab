@@ -44,6 +44,8 @@ Example output:
               pass rate  mean tokens  mean time  mean cost
 baseline      0/3        23.8k        5s         $0.018
 with-skill    3/3        81.8k        6s         $0.034
+
+with-skill vs baseline: delta +1.00 (95% CI +0.21 to +1.00)
 ```
 
 Results land in `.grimoire/` (gitignored): `results.db` (SQLite) plus per-trial transcripts under
@@ -464,7 +466,7 @@ and n/n. Trials are treated as independent draws pooled over tasks, which is an 
 when a side has no countable trials, and by itself changes nothing: `significant` keeps its definition.
 Pass `requireCiExcludesZero: true` to additionally require `ci.lower > 0` or `ci.upper < 0` (recorded in
 `comparison.gate`; default false). Results written before `ci` existed still parse, without it. The
-human-readable report and CLI output do not show the interval.
+human-readable report prints the interval next to `gate.delta`, and only the delta when `ci` is absent.
 
 **Which delta is the lift?** `comparison.gate.delta` is the pass-rate delta the verdict was judged on: it
 follows `excludeInfraErrors`, so with the default it leaves infrastructure errors out. Use it as the lift

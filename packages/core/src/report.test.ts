@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { formatReport, formatTrialLine, summarize } from "./report.js";
-import { type BenchResult, buildBenchResult, toTrialResult } from "./result.js";
+import { type BenchResult, buildBenchResult, parseBenchResult, toTrialResult } from "./result.js";
 import type { RunRecord, TrialRecord } from "./store.js";
 
 const t = (over: Partial<TrialRecord>): TrialRecord => ({
@@ -144,5 +144,45 @@ describe("formatReport", () => {
     );
     expect(out).toContain("  demo@0.9.0: sha256:111111111111\n");
     expect(out).toContain("  demo@1.0.0: sha256:333333333333\n");
+  });
+
+  describe("pass-rate delta", () => {
+    const trials = [
+      t({ variant: "baseline", repeatIdx: 1, passed: false }),
+      t({ variant: "baseline", repeatIdx: 2 }),
+      t({ variant: "with-skill", repeatIdx: 1 }),
+      t({ variant: "with-skill", repeatIdx: 2 }),
+    ];
+
+    it("prints the stored confidence interval next to the delta", () => {
+      const result = resultOf(run, trials);
+      for (const c of result.comparisons) {
+        c.ci = { level: 0.95, method: "newcombe-wilson", lower: -0.05, upper: 0.41 };
+      }
+      expect(formatReport(result)).toMatch(
+        /\n\nwith-skill vs baseline: delta \+0\.50 \(95% CI -0\.05 to \+0\.41\)$/,
+      );
+    });
+
+    it("prints only the delta for a result written before `ci` existed", () => {
+      const old = resultOf(run, trials);
+      for (const c of old.comparisons) {
+        delete c.ci;
+        delete c.gate.delta;
+      }
+      expect(formatReport(parseBenchResult(JSON.stringify(old)))).toMatch(
+        /\n\nwith-skill vs baseline: delta \+0\.50$/,
+      );
+    });
+
+    it("prints the delta the interval belongs to when infra errors were left out", () => {
+      const error = t({ repeatIdx: 3, passed: false, status: "error", infraError: true });
+      const out = formatReport(resultOf(run, [...trials, error]));
+      expect(out).toContain("delta +0.50 (95% CI ");
+    });
+
+    it("prints no delta when the arms have no trials", () => {
+      expect(formatReport(resultOf(run, []))).not.toContain("delta");
+    });
   });
 });
