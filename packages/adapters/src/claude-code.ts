@@ -100,9 +100,13 @@ async function isolatedEnv(configDir: string): Promise<Record<string, string>> {
   const sourceDir = process.env.CLAUDE_CONFIG_DIR ?? join(homedir(), ".claude");
   const creds = join(sourceDir, ".credentials.json");
   if (!existsSync(creds)) {
+    const keychainHint =
+      process.platform === "darwin"
+        ? " macOS keychain logins are not supported; setting ANTHROPIC_API_KEY is recommended."
+        : "";
     throw new Error(
       `Cannot isolate the Claude config: no ${creds} and ANTHROPIC_API_KEY is not set. ` +
-        "Log in with `claude` (credentials file) or set ANTHROPIC_API_KEY.",
+        `Log in with \`claude\` (credentials file) or set ANTHROPIC_API_KEY.${keychainHint}`,
     );
   }
   await copyFile(creds, join(configDir, ".credentials.json"));

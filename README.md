@@ -7,7 +7,7 @@ workspaces, then compares pass rate, tokens, cost and time.
 
 > Status: early. Claude Code and omp, plus any other CLI through the generic command adapter. Comparisons: skill vs. no-skill baseline, and skill
 > version vs. skill version.
-> Planned: agent-vs-agent, an LLM judge, more adapters.
+> Planned: agent-vs-agent, more adapters.
 
 ## Requirements
 

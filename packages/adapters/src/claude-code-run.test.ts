@@ -143,6 +143,29 @@ describe("claudeCode.run", () => {
     );
   });
 
+  it.each([
+    [
+      "darwin",
+      " macOS keychain logins are not supported; setting ANTHROPIC_API_KEY is recommended.",
+    ],
+    ["linux", ""],
+  ])("words the missing-credentials error for %s", async (platform, hint) => {
+    const nowhere = join(tmp, "nowhere");
+    process.env.CLAUDE_CONFIG_DIR = nowhere;
+    const original = process.platform;
+    Object.defineProperty(process, "platform", { value: platform });
+    try {
+      await expect(claudeCode.run({ prompt: "p", timeoutMs: 20_000 }, ws)).rejects.toThrow(
+        new Error(
+          `Cannot isolate the Claude config: no ${join(nowhere, ".credentials.json")} and ANTHROPIC_API_KEY is not set. ` +
+            `Log in with \`claude\` (credentials file) or set ANTHROPIC_API_KEY.${hint}`,
+        ),
+      );
+    } finally {
+      Object.defineProperty(process, "platform", { value: original });
+    }
+  });
+
   it("maps an error result to status error with the agent's reason", async () => {
     process.env.FAKE_CLAUDE_MODE = "error";
     const r = await claudeCode.run({ prompt: "p", timeoutMs: 20_000 }, ws);
